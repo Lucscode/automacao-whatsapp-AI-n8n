@@ -1,0 +1,462 @@
+{
+  "name": "Whatsapp",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "72d3e763-263d-46a0-9a11-e73ec8b8eb58",
+      "name": "Webhook",
+      "webhookId": "42f0b6ed-7d2a-4ec0-ade1-e25dd64d19d3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff05fd8f-507a-4c00-9609-e5170a499875",
+              "name": "session",
+              "value": "={{ $json.body.session }}",
+              "type": "string"
+            },
+            {
+              "id": "bfd9fc0a-aa97-4801-a875-bfc88191731a",
+              "name": "chatid",
+              "value": "={{ $json.body.payload.from }}",
+              "type": "string"
+            },
+            {
+              "id": "e5a13ea9-632c-44bf-9eb6-46b690853dc3",
+              "name": "pushName",
+              "value": "={{ $json.body.payload._data.Info.PushName }}",
+              "type": "string"
+            },
+            {
+              "id": "13e672d8-8a69-4143-b5fb-15fa77adffd5",
+              "name": "payload_id",
+              "value": "={{ $json.body.payload.id }}",
+              "type": "string"
+            },
+            {
+              "id": "321d78af-9858-44ad-9bfe-949465f6aca2",
+              "name": "event",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "84cab1c5-abdd-43e0-8d42-5752a1903e75",
+              "name": "message",
+              "value": "={{ $json.body }}",
+              "type": "string"
+            },
+            {
+              "id": "bbeb7bfd-6523-49b8-89e7-f20f46faff4a",
+              "name": "fromMe",
+              "value": "={{ $json.body.payload.fromMe }}{{ $json.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "98303a1e-3dbf-43cd-b90b-1a03fc9c757b",
+      "name": "Dados"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ca2e027d-fe01-4bca-b053-a00e295c17cf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "f436c2ab-fcc1-4f0b-8a61-ae7c2a8852e2",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "Sempre responda de forma educada e clara, Cumprimente a pessoa no início e explique que ela esta falando com um agente desenvolvido por Lucas Alexandre, Confirme que entendeu a dúvida ou pedido, Responda de forma direta e objetiva, Se houver opções ou próximos passos, ofereça, Finalize com uma frase simpática de despedida."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "69a0f40e-0a2d-471f-975b-dd4575b7010f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-thinking-exp-01-21",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        496,
+        208
+      ],
+      "id": "628cccd7-bdf2-45ca-ba47-08e0fb59c3cd",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0HGwRNszGyDaQWdZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Dados').item.json.chatid }}",
+        "sessionTTL": 3600,
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        208
+      ],
+      "id": "37858f21-c942-4172-80e0-bc0e4fa81d1f",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "jTXnTXnd5CoMic2Z",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Seen",
+        "session": "={{ $('Dados').item.json.session }}",
+        "chatId": "={{ $('Dados').item.json.chatid }}",
+        "messageId": "={{ $('Dados').item.json.payload_id }}",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
+      "position": [
+        976,
+        0
+      ],
+      "id": "7a365d1a-733d-45c8-a8f5-b46b03c41642",
+      "name": "Send Seen",
+      "credentials": {
+        "wahaApi": {
+          "id": "QQivV4iDuSlBapLe",
+          "name": "WAHA account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Dados').item.json.session }}",
+        "chatId": "={{ $('Dados').item.json.chatid }}",
+        "text": "= {{ $('AI Agent').item.json.output }}",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "77307db3-40df-4f52-907e-ee4db67a70ef",
+      "name": "Send a text message",
+      "credentials": {
+        "wahaApi": {
+          "id": "QQivV4iDuSlBapLe",
+          "name": "WAHA account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "accept": "application/json, text/plain, */*",
+            "content-type": "application/json",
+            "user-agent": "WAHA/2025.9.4",
+            "x-webhook-request-id": "01K5KYZAVC4016JN56JMYMXWFQ",
+            "x-webhook-timestamp": "1758385384300",
+            "content-length": "2343",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "host": "host.docker.internal:5678",
+            "connection": "keep-alive"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": "evt_01k5kyzavc6z852phxshahw90k",
+            "timestamp": 1758385384300,
+            "event": "message",
+            "session": "default",
+            "metadata": {},
+            "me": {
+              "id": "5519981501421@c.us",
+              "pushName": "Lucas A",
+              "lid": "250993644163191@lid",
+              "jid": "5519981501421:74@s.whatsapp.net"
+            },
+            "payload": {
+              "id": "false_5519993304324@c.us_3EB08247294C80AFEB79E8",
+              "timestamp": 1758385412,
+              "from": "5519993304324@c.us",
+              "fromMe": false,
+              "source": "app",
+              "body": "oi",
+              "to": null,
+              "participant": null,
+              "hasMedia": false,
+              "media": null,
+              "ack": 2,
+              "ackName": "DEVICE",
+              "replyTo": null,
+              "_data": {
+                "Info": {
+                  "Chat": "5519993304324@s.whatsapp.net",
+                  "Sender": "5519993304324:83@s.whatsapp.net",
+                  "IsFromMe": false,
+                  "IsGroup": false,
+                  "AddressingMode": "",
+                  "SenderAlt": "43838781567079:83@lid",
+                  "RecipientAlt": "",
+                  "BroadcastListOwner": "",
+                  "ID": "3EB08247294C80AFEB79E8",
+                  "ServerID": 0,
+                  "Type": "text",
+                  "PushName": "Janoca",
+                  "Timestamp": "2025-09-20T16:23:32Z",
+                  "Category": "",
+                  "Multicast": false,
+                  "MediaType": "",
+                  "Edit": "",
+                  "MsgBotInfo": {
+                    "EditType": "",
+                    "EditTargetID": "",
+                    "EditSenderTimestampMS": "0001-01-01T00:00:00Z"
+                  },
+                  "MsgMetaInfo": {
+                    "TargetID": "",
+                    "TargetSender": "",
+                    "TargetChat": "",
+                    "DeprecatedLIDSession": null,
+                    "ThreadMessageID": "",
+                    "ThreadMessageSenderJID": ""
+                  },
+                  "VerifiedName": null,
+                  "DeviceSentMeta": null
+                },
+                "Message": {
+                  "conversation": "oi",
+                  "messageContextInfo": {
+                    "deviceListMetadata": {
+                      "senderKeyHash": "GJ5+sxpCdRrwMA==",
+                      "senderTimestamp": 1758384823,
+                      "senderAccountType": 0,
+                      "receiverAccountType": 0,
+                      "recipientKeyHash": "rnakVn6Mf1Iagg==",
+                      "recipientTimestamp": 1758116063
+                    },
+                    "deviceListMetadataVersion": 2,
+                    "messageSecret": "5jsSlrY8tN+pNrIaDpLmqJX5vJuIrqmY2l59aAZLmEY=",
+                    "limitSharingV2": {
+                      "trigger": 0,
+                      "initiatedByMe": false
+                    }
+                  }
+                },
+                "IsEphemeral": false,
+                "IsViewOnce": false,
+                "IsViewOnceV2": false,
+                "IsViewOnceV2Extension": false,
+                "IsDocumentWithCaption": false,
+                "IsLottieSticker": false,
+                "IsBotInvoke": false,
+                "IsEdit": false,
+                "SourceWebMsg": null,
+                "UnavailableRequestID": "",
+                "RetryCount": 0,
+                "NewsletterMeta": null,
+                "RawMessage": {
+                  "conversation": "oi",
+                  "messageContextInfo": {
+                    "deviceListMetadata": {
+                      "senderKeyHash": "GJ5+sxpCdRrwMA==",
+                      "senderTimestamp": 1758384823,
+                      "senderAccountType": 0,
+                      "receiverAccountType": 0,
+                      "recipientKeyHash": "rnakVn6Mf1Iagg==",
+                      "recipientTimestamp": 1758116063
+                    },
+                    "deviceListMetadataVersion": 2,
+                    "messageSecret": "5jsSlrY8tN+pNrIaDpLmqJX5vJuIrqmY2l59aAZLmEY=",
+                    "limitSharingV2": {
+                      "trigger": 0,
+                      "initiatedByMe": false
+                    }
+                  }
+                },
+                "Status": 3
+              }
+            },
+            "environment": {
+              "version": "2025.9.4",
+              "engine": "GOWS",
+              "tier": "CORE",
+              "browser": null
+            }
+          },
+          "webhookUrl": "http://host.docker.internal:5678/webhook-test/webhook",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Seen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Seen": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "530bd58b-371e-4bf6-9586-e0f072a506c2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "315036b2ad6518015cd102806dc4e28f6b07fe89ce2a30301fa73601d372e109"
+  },
+  "id": "uzJ9RwwvPQPCogTh",
+  "tags": []
+}
